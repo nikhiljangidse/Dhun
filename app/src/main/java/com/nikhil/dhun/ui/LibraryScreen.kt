@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Search
@@ -87,6 +88,7 @@ fun LibraryScreen(
     currentId: Long?,
     actions: AppActions,
     onSearch: () -> Unit,
+    onDiscover: () -> Unit,
     onSettings: () -> Unit,
     bottomPadding: Dp,
 ) {
@@ -110,6 +112,10 @@ fun LibraryScreen(
                 Text(greeting(), color = DhunColors.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text("Library", color = DhunColors.Text, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
             }
+            RoundIcon(onClick = onDiscover, label = "Discover") {
+                Icon(Icons.Rounded.AutoAwesome, "Discover new songs", tint = DhunColors.Accent)
+            }
+            Spacer(Modifier.width(8.dp))
             RoundIcon(onClick = onSearch, label = "Search") { Icon(Icons.Rounded.Search, "Search", tint = DhunColors.Text) }
             Spacer(Modifier.width(8.dp))
             RoundIcon(onClick = onSettings, label = "Settings") { Icon(Icons.Rounded.Tune, "Settings", tint = DhunColors.Text) }
@@ -197,6 +203,32 @@ fun LibraryScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    item(key = "discover_card") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(DhunColors.Surface)
+                                .clickable(onClickLabel = "Open Discover", onClick = onDiscover)
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(
+                                Modifier.size(46.dp).clip(CircleShape).background(DhunColors.Accent),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = DhunColors.OnAccent) }
+                            Column(Modifier.weight(1f)) {
+                                Text("Discover new songs", color = DhunColors.Text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    "Picked for your taste, not on your phone yet",
+                                    color = DhunColors.Muted,
+                                    fontSize = 13.sp,
+                                )
                             }
                         }
                     }

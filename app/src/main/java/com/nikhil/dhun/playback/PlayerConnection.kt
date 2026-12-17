@@ -161,6 +161,10 @@ object PlayerConnection {
         }
     }
 
+    fun pause() {
+        controller?.pause()
+    }
+
     fun next() {
         controller?.seekToNext()
     }

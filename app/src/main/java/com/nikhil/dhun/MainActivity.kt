@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         HistoryStore.init(this)
         PlaylistStore.init(this)
         PlaybackPrefs.init(this)
+        com.nikhil.dhun.data.discover.DiscoverStore.init(this)
         PlayerConnection.connect(this)
 
         hasPermission = isGranted()

@@ -64,6 +64,7 @@ private sealed interface Route {
     data class Collection(val source: Source) : Route
     data class PickSongs(val playlistId: Long) : Route
     data object Duplicates : Route
+    data object Discover : Route
 }
 
 @Composable
@@ -152,6 +153,7 @@ fun DhunApp() {
                     currentId = current?.id,
                     actions = actions,
                     onSearch = { stack.add(Route.Search) },
+                    onDiscover = { stack.add(Route.Discover) },
                     onSettings = { showSettings = true },
                     bottomPadding = listBottom,
                 )
@@ -197,6 +199,13 @@ fun DhunApp() {
                 }
 
                 Route.Duplicates -> DuplicatesScreen(songs = songs, onBack = { popRoute() })
+
+                Route.Discover -> DiscoverScreen(
+                    songs = songs,
+                    heard = heard,
+                    onBack = { popRoute() },
+                    bottomPadding = listBottom,
+                )
 
                 is Route.PickSongs -> {
                     val pl = playlists.firstOrNull { it.id == route.playlistId }

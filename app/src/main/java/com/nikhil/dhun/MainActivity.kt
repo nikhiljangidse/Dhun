@@ -97,6 +97,17 @@ class MainActivity : ComponentActivity() {
         checkSelfPermission(audioPermission) == PackageManager.PERMISSION_GRANTED
 
     private fun refreshLibrary() {
-        lifecycleScope.launch { MusicLibrary.refresh(this@MainActivity) }
+        lifecycleScope.launch {
+            MusicLibrary.refresh(this@MainActivity)
+            val fresh = com.nikhil.dhun.data.NewDownloads.process(this@MainActivity, MusicLibrary.songs.value)
+            if (fresh.isNotEmpty()) {
+                val names = fresh.take(2).joinToString(", ") { it.title } + if (fresh.size > 2) " +${fresh.size - 2} more" else ""
+                android.widget.Toast.makeText(
+                    this@MainActivity,
+                    "Added to New downloads: $names",
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
     }
 }

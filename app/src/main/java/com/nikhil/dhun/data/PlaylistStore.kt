@@ -60,6 +60,17 @@ object PlaylistStore {
         return added
     }
 
+    /** Put songs at the top of a playlist (newest first), skipping ones already in it. */
+    @Synchronized
+    fun addSongsFirst(context: Context, id: Long, songIds: List<Long>) {
+        init(context)
+        save(_playlists.value.map { pl ->
+            if (pl.id != id) return@map pl
+            val fresh = songIds.filter { it !in pl.songIds }
+            pl.copy(songIds = fresh + pl.songIds)
+        })
+    }
+
     @Synchronized
     fun removeSong(context: Context, id: Long, songId: Long) {
         init(context)

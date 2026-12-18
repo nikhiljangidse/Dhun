@@ -204,6 +204,9 @@ fun DhunApp() {
                     songs = songs,
                     heard = heard,
                     onBack = { popRoute() },
+                    onPlayLocal = { s ->
+                        actions.play(Source.all(), com.nikhil.dhun.data.sortSongs(songs, PlaybackPrefs.sort), s, PlaybackPrefs.shuffle)
+                    },
                     bottomPadding = listBottom,
                 )
 

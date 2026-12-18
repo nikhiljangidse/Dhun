@@ -60,16 +60,25 @@ object Taste {
 
 /** Is a catalogue song already on the phone? (by cleaned-up title) */
 class OwnedIndex(songs: List<Song>) {
-    private val titles = songs.map { Duplicates.normalize(it.title) }.filter { it.isNotEmpty() }.toHashSet()
+    private val byTitle = HashMap<String, Song>().apply {
+        songs.forEach { s ->
+            val n = Duplicates.normalize(s.title)
+            if (n.isNotEmpty()) putIfAbsent(n, s)
+        }
+    }
     private val artists = songs.flatMap { splitArtists(it.artist) }.map { it.lowercase() }.toHashSet()
 
-    fun owns(t: WebTrack): Boolean {
+    /** The phone's copy of a catalogue song, if there is one. */
+    fun find(t: WebTrack): Song? {
         val n = Duplicates.normalize(t.title)
-        if (n.isEmpty()) return false
-        if (n in titles) return true
+        if (n.isEmpty()) return null
+        byTitle[n]?.let { return it }
         // Downloaded files often have long names like "kesariya brahmastra arijit singh".
-        return n.length >= 8 && titles.any { it.length > n.length && it.contains(n) }
+        if (n.length < 8) return null
+        return byTitle.entries.firstOrNull { it.key.length > n.length && it.key.contains(n) }?.value
     }
+
+    fun owns(t: WebTrack): Boolean = find(t) != null
 
     fun hasArtist(name: String) = name.lowercase() in artists
 }

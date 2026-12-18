@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,7 @@ fun DiscoverScreen(
     songs: List<Song>,
     heard: Map<Long, Long>,
     onBack: () -> Unit,
+    onPlayLocal: (Song) -> Unit,
     bottomPadding: Dp,
 ) {
     val context = LocalContext.current
@@ -218,7 +220,7 @@ fun DiscoverScreen(
                             forYou.orEmpty().forEachIndexed { i, s ->
                                 item(key = "h_$i") { SectionTitle(s) }
                                 items(s.tracks, key = { "s${i}_${it.id}" }) { t ->
-                                    WebTrackRow(t, owned.owns(t), saved.any { it.id == t.id }, onHide)
+                                    WebTrackRow(t, owned.find(t), saved.any { it.id == t.id }, onHide, onPlayLocal)
                                 }
                             }
                         }
@@ -227,19 +229,19 @@ fun DiscoverScreen(
                                 item(key = "empty") {
                                     SectionEmpty(
                                         "Your to-download list",
-                                        "Tap the bookmark on any suggested song to save it here. Download it later, and it gets a tick once it's on your phone.",
+                                        "Tap the bookmark on any suggested song to save it here. Search it on Google, download it, and it gets a tick here and lands in your New downloads playlist.",
                                     )
                                 }
                             } else {
                                 val sorted = saved.sortedBy { owned.owns(it) }
                                 items(sorted, key = { "sv_${it.id}" }) { t ->
-                                    WebTrackRow(t, owned.owns(t), true, onHide = null)
+                                    WebTrackRow(t, owned.find(t), true, onHide = null, onPlayLocal = onPlayLocal, savedTab = true)
                                 }
                             }
                         }
                         else -> {
                             items(tracksForTab.orEmpty(), key = { "m_${it.id}" }) { t ->
-                                WebTrackRow(t, owned.owns(t), saved.any { it.id == t.id }, onHide)
+                                WebTrackRow(t, owned.find(t), saved.any { it.id == t.id }, onHide, onPlayLocal)
                             }
                         }
                     }
@@ -321,18 +323,37 @@ private fun openUrl(context: Context, url: String) {
     }
 }
 
+private fun googleSearch(context: Context, t: WebTrack) {
+    openUrl(context, "https://www.google.com/search?q=" + Uri.encode("${t.title} ${t.artist} song"))
+}
+
 @Composable
-private fun WebTrackRow(t: WebTrack, onPhone: Boolean, isSaved: Boolean, onHide: ((WebTrack) -> Unit)?) {
+private fun WebTrackRow(
+    t: WebTrack,
+    local: Song?,
+    isSaved: Boolean,
+    onHide: ((WebTrack) -> Unit)?,
+    onPlayLocal: (Song) -> Unit,
+    savedTab: Boolean = false,
+) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val playing = PreviewPlayer.playingId == t.id
     val preparing = PreviewPlayer.loadingId == t.id
     val query = Uri.encode("${t.title} ${t.artist}")
+    val onPhone = local != null
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Play 30 second preview") { PreviewPlayer.toggle(context, t) }
+            .clickable(onClickLabel = if (onPhone) "Play from your phone" else "Play 30 second preview") {
+                if (local != null) {
+                    PreviewPlayer.stop()
+                    onPlayLocal(local)
+                } else {
+                    PreviewPlayer.toggle(context, t)
+                }
+            }
             .padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -351,6 +372,7 @@ private fun WebTrackRow(t: WebTrack, onPhone: Boolean, isSaved: Boolean, onHide:
                 when {
                     preparing -> CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
                     playing -> EqualizerBars(playing = true, color = DhunColors.Accent)
+                    onPhone -> Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = DhunColors.Accent, modifier = Modifier.size(24.dp))
                     else -> Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
                 }
             }
@@ -373,27 +395,34 @@ private fun WebTrackRow(t: WebTrack, onPhone: Boolean, isSaved: Boolean, onHide:
                 overflow = TextOverflow.Ellipsis,
             )
             if (onPhone) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = DhunColors.Accent, modifier = Modifier.size(13.dp))
-                    Text("On your phone", color = DhunColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
+                Text("On your phone · tap to play", color = DhunColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        IconButton(onClick = {
-            val nowSaved = DiscoverStore.toggleSaved(context, t)
-            toast(context, if (nowSaved) "Saved to your to-download list" else "Removed from saved")
-        }) {
-            Icon(
-                if (isSaved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkBorder,
-                contentDescription = if (isSaved) "Remove from saved" else "Save to download later",
-                tint = if (isSaved) DhunColors.Accent else DhunColors.Muted,
-            )
+        if (savedTab && !onPhone) {
+            IconButton(onClick = { googleSearch(context, t) }) {
+                Icon(Icons.Rounded.Search, contentDescription = "Search on Google", tint = DhunColors.Accent)
+            }
+        } else if (!savedTab) {
+            IconButton(onClick = {
+                val nowSaved = DiscoverStore.toggleSaved(context, t)
+                toast(context, if (nowSaved) "Saved to your to-download list" else "Removed from saved")
+            }) {
+                Icon(
+                    if (isSaved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkBorder,
+                    contentDescription = if (isSaved) "Remove from saved" else "Save to download later",
+                    tint = if (isSaved) DhunColors.Accent else DhunColors.Muted,
+                )
+            }
         }
         Box {
             IconButton(onClick = { menu = true }) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = "More options", tint = DhunColors.Muted)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Search on Google") }, onClick = {
+                    menu = false
+                    googleSearch(context, t)
+                })
                 DropdownMenuItem(text = { Text(if (playing) "Stop preview" else "Play 30 s preview") }, onClick = {
                     menu = false
                     PreviewPlayer.toggle(context, t)
@@ -416,6 +445,12 @@ private fun WebTrackRow(t: WebTrack, onPhone: Boolean, isSaved: Boolean, onHide:
                     cm.setPrimaryClip(ClipData.newPlainText("Song", "${t.title} - ${t.artist}"))
                     toast(context, "Copied")
                 })
+                if (savedTab) {
+                    DropdownMenuItem(text = { Text("Remove from saved") }, onClick = {
+                        menu = false
+                        DiscoverStore.toggleSaved(context, t)
+                    })
+                }
                 if (onHide != null) {
                     DropdownMenuItem(text = { Text("Not interested") }, onClick = {
                         menu = false
